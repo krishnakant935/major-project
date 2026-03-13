@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<title>PollPulse Voting App</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+text-align:center;
+margin-top:40px;
+background:#f4f6f9;
+}
+
+h1{
+color:#333;
+}
+
+input{
+padding:10px;
+margin:8px;
+width:250px;
+}
+
+button{
+padding:10px 20px;
+margin:10px;
+border:none;
+background:#4CAF50;
+color:white;
+cursor:pointer;
+border-radius:5px;
+font-size:16px;
+}
+
+button:hover{
+background:#45a049;
+}
+
+#poll{
+margin-top:30px;
+}
+
+canvas{
+max-width:600px;
+margin-top:40px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>PollPulse Voting App</h1>
+
+<h2>Create Poll</h2>
+
+<input id="question" placeholder="Enter poll question">
+
+<br>
+
+<input id="option1" placeholder="Option 1">
+
+<br>
+
+<input id="option2" placeholder="Option 2">
+
+<br>
+
+<input id="option3" placeholder="Option 3">
+
+<br>
+
+<button onclick="createPoll()">Create Poll</button>
+
+<hr>
+
+<button onclick="loadPoll()">Load Poll</button>
+
+<div id="poll"></div>
+
+<canvas id="chart"></canvas>
+
+<script>
+
+let chartInstance = null;
+
+
+
+async function createPoll(){
+
+const question = document.getElementById("question").value;
+
+const option1 = document.getElementById("option1").value;
+const option2 = document.getElementById("option2").value;
+const option3 = document.getElementById("option3").value;
+
+const options = [option1,option2,option3];
+
+await fetch("http://localhost:5000/api/polls",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+question:question,
+options:options
+})
+
+});
+
+alert("Poll Created Successfully");
+
+loadPoll();
+
+}
+
+
+
+async function loadPoll(){
+
+const res = await fetch("http://localhost:5000/api/polls");
+
+const polls = await res.json();
+
+const poll = polls[0];
+
+let html = `<h2>${poll.question}</h2>`;
+
+poll.options.forEach((option,index)=>{
+
+html += `
+<button onclick="vote('${poll._id}',${index})">
+${option.text}
+</button>
+
+<span> Votes : ${option.votes}</span>
+
+<br><br>
+`;
+
+});
+
+document.getElementById("poll").innerHTML = html;
+
+showChart(poll);
+
+}
+
+
+
+async function vote(pollId,index){
+
+await fetch(`http://localhost:5000/api/polls/${pollId}/vote`,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({optionIndex:index})
+
+});
+
+alert("Vote recorded");
+
+loadPoll();
+
+}
+
+
+
+function showChart(poll){
+
+const labels = poll.options.map(o => o.text);
+
+const votes = poll.options.map(o => o.votes);
+
+const ctx = document.getElementById("chart");
+
+if(chartInstance){
+chartInstance.destroy();
+}
+
+chartInstance = new Chart(ctx,{
+
+type:"bar",
+
+data:{
+labels:labels,
+datasets:[
+{
+label:"Votes",
+data:votes,
+backgroundColor:["#ff6384","#36a2eb","#ffce56"]
+}
+]
+}
+
+});
+
+}
+
+</script>
+
+</body>
+
+</html>
